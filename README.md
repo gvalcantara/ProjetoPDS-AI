@@ -534,3 +534,25 @@ O notebook `notebooks/01_train.ipynb` também executa esse preparador antes de t
 Escolha `--yolo`, `--reid` ou ambos. A saída contém, conforme a seleção, `yolo/dataset.yaml` e/ou `reid/metadata.csv`. Use `--one-based 118578` apenas com a anotação original dessa partida; a cópia local documentada já foi normalizada para base zero. Se a execução for interrompida, escolha outro diretório vazio para recomeçar. Esse comando prepara dados: a YOLO é treinada com `imgsz=1280` e a rede ReID deve ser treinada separadamente com uma implementação compatível com os recortes.
 
 No Colab, o notebook de treinamento prepara YOLO em `/content/dataset_yolo_reid` (temporário), usa os grupos MOT padrão e salva pesos e métricas no Drive. Após treinar, processa o clipe de teste `132877` com a calibração em `configs/cameras/132877.yaml`, salvando o vídeo na pasta da execução. Os dados temporários são perdidos quando a sessão termina. A calibração é específica desse vídeo.
+
+### Inferência de ações com o BAS
+
+O detector usa por padrão o checkpoint BAS incluído no pacote e processa um vídeo
+completo, retornando eventos com instante em segundos a partir do início do vídeo,
+rótulo e confiança. Instale `pip install '.[bas]'` e use versões compatíveis de
+PyTorch e torchvision; na primeira execução o torchvision baixa os pesos do MViT
+pré-treinado. Para usar outro checkpoint compatível, informe seu caminho ao detector.
+
+```python
+from hattrick_ai import DetectorAcoesBola
+
+detector = DetectorAcoesBola(dispositivo="cuda")
+for acao in detector.processar("caminho/video.mp4"):
+    print(acao.instante, acao.rotulo, acao.confianca)
+```
+
+`ModeloTemporalBAS`, `ExtratorFeaturesBAS` e `DecodificadorAcoesBAS` também podem
+ser usados separadamente. O processamento é offline e inclui extração de features,
+que pode demorar; o instante é relativo ao arquivo fornecido. O baseline não associa
+os eventos a jogadores ou equipes. As previsões dependem da qualidade do checkpoint
+e não substituem avaliação em partidas não usadas no treinamento.
