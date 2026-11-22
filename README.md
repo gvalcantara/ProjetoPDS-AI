@@ -405,6 +405,7 @@ Abra um notebook diretamente da branch `main` do GitHub:
 | Teste em vídeo | [Abrir no Colab](https://colab.research.google.com/github/gvalcantara/ProjetoPDS-AI/blob/main/notebooks/02_test.ipynb) |
 | Baseline GSR do SoccerTrack | `notebooks/03_soccertrack_gsr_baseline.ipynb` |
 | Baseline BAS do SoccerTrack | [Abrir no Colab (branch BAS)](https://colab.research.google.com/github/gvalcantara/ProjetoPDS-AI/blob/codex/14-bas-classification/notebooks/04_soccertrack_bas_baseline.ipynb) |
+| Avaliação T-DEED no SoccerTrack | `notebooks/05_tdeed_soccertrack_evaluation.ipynb` |
 
 Os links abrem a versão publicada no GitHub, não alterações locais. Para usar
 outra branch, substitua `main` pelo nome dela na URL. No Colab, selecione uma
