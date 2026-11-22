@@ -38,3 +38,45 @@ class TestDecodificador(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestExtratorSemContagem(unittest.TestCase):
+    def test_frame_count_missing_is_counted_and_video_reopened(self):
+        import cv2
+        import torch
+        from unittest.mock import patch
+
+        class Capture:
+            def __init__(self):
+                self.index = 0
+                self.closed = False
+            def isOpened(self): return True
+            def get(self, prop):
+                return 5.0 if prop == cv2.CAP_PROP_FPS else 0.0
+            def grab(self):
+                if self.index >= 20: return False
+                self.index += 1
+                return True
+            def read(self):
+                if self.index >= 20: return False, None
+                self.index += 1
+                return True, np.zeros((4, 4, 3), dtype=np.uint8)
+            def release(self): self.closed = True
+
+        captures = []
+        def open_video(_):
+            c = Capture(); captures.append(c); return c
+        class Network:
+            def __call__(self, x): return torch.zeros((len(x), 768))
+        extractor = bas.ExtratorFeaturesBAS.__new__(bas.ExtratorFeaturesBAS)
+        extractor.config = {'clip_s': 2, 'stride_s': 1, 'num_frames': 4}
+        extractor.dispositivo = torch.device('cpu')
+        extractor.tamanho_lote = 2
+        extractor.transformacao = lambda clip: clip
+        extractor.rede = Network()
+        with patch.object(cv2, 'VideoCapture', side_effect=open_video):
+            features, centers = extractor.extrair('recording.webm')
+        self.assertEqual(features.shape, (3, 768))
+        np.testing.assert_allclose(centers, [1, 2, 3])
+        self.assertEqual(len(captures), 2)
+        self.assertTrue(all(c.closed for c in captures))

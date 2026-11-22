@@ -116,12 +116,26 @@ class ExtratorFeaturesBAS:
             raise ValueError(f"Não foi possível abrir o vídeo: {caminho_video}")
         try:
             fps = cap.get(cv2.CAP_PROP_FPS)
-            count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+            raw_count = cap.get(cv2.CAP_PROP_FRAME_COUNT)
+            count = int(raw_count) if math.isfinite(raw_count) and raw_count > 0 else 0
             clip_s = float(self.config["clip_s"])
             stride_s = float(self.config["stride_s"])
             nframes = int(self.config["num_frames"])
-            if not math.isfinite(fps) or fps <= 0 or count <= 0 or clip_s <= 0 or stride_s <= 0 or nframes <= 0:
-                raise ValueError("Metadados do vídeo ou configuração de clipe inválidos.")
+            if not math.isfinite(fps) or fps <= 0:
+                raise ValueError("O vídeo não informa uma taxa de quadros válida para o BAS.")
+            if not math.isfinite(clip_s) or not math.isfinite(stride_s) or clip_s <= 0 or stride_s <= 0 or nframes <= 0:
+                raise ValueError("Configuração de clipe BAS inválida.")
+            if not count:
+                # MediaRecorder WebM commonly omits duration and frame count. Count
+                # sequentially, then reopen; do not rely on seeking being supported.
+                while cap.grab():
+                    count += 1
+                cap.release()
+                if not count:
+                    raise ValueError("O vídeo não contém quadros legíveis para o BAS.")
+                cap = cv2.VideoCapture(str(caminho_video))
+                if not cap.isOpened():
+                    raise ValueError(f"Não foi possível reabrir o vídeo: {caminho_video}")
             num = max(0, math.floor((count / fps - clip_s) / stride_s) + 1)
             if not num:
                 raise ValueError("O vídeo é menor que um clipe BAS completo.")
