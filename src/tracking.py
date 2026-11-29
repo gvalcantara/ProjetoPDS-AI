@@ -44,7 +44,7 @@ class RastreadorJogadores:
                     device = str(dispositivo)
                     cfg.device = f"cuda:{device}" if device.isdigit() else device
                 if cfg.with_reid and cfg.model == "bundled_reid":
-                    recurso = files(__package__).joinpath("data", "yolo26n-reid.onnx")
+                    recurso = files(__package__).joinpath("data", "yolo26s-reid.onnx")
                     with as_file(recurso) as modelo:
                         cfg.model = str(modelo)
                         rastreador = TRACKER_MAP[cfg.tracker_type](args=cfg)

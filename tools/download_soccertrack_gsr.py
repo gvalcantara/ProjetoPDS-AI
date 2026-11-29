@@ -30,7 +30,7 @@ def main():
     for match in sorted(groups[2]):
         patterns.append(f'gsr/{match}/*')
     cmd = ['hf', 'download', 'atomscott/soccertrack-v2', '--type', 'dataset', '--revision', args.revision,
-           '--local-dir', str(args.dest.resolve()), '--include', *patterns]
+           '--local-dir', str(args.dest.resolve()), *[part for pattern in patterns for part in ('--include', pattern)]]
     if args.dry_run:
         cmd.append('--dry-run')
     print(' '.join(cmd), flush=True)

@@ -43,6 +43,7 @@ class FakeModel:
 def test_botsort_reid_uses_appearance_embeddings():
     tracker = RastreadorJogadores(dispositivo="cpu")
     assert tracker._rastreador.args.with_reid
+    assert Path(tracker._rastreador.args.model).name == "yolo26s-reid.onnx"
     frame = np.full((100, 100, 3), 127, dtype=np.uint8)
     detections = [Deteccao((10, 10, 30, 50), .9, 0, 0)]
     first = tracker.atualizar(detections, frame, 0)
