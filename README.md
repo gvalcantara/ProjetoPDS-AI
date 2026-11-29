@@ -145,7 +145,7 @@ O arquivo é criado em `dist/` com a versão definida em `pyproject.toml`.
 Para testar a versão atual em um ambiente virtual:
 
 ```bash
-python -m pip install dist/hattrick_ai-0.1.6-py3-none-any.whl
+python -m pip install dist/hattrick_ai-0.1.9-py3-none-any.whl
 ```
 
 Para disponibilizar o wheel ao backend do ProjetoPDS-App, copie-o para a pasta
@@ -153,7 +153,7 @@ de wheels do app e atualize a entrada correspondente em
 `ProjetoPDS-App/backend/requirements.txt` para o novo nome:
 
 ```bash
-cp dist/hattrick_ai-0.1.6-py3-none-any.whl \
+cp dist/hattrick_ai-0.1.9-py3-none-any.whl \
     ../ProjetoPDS-App/backend/wheels/
 ```
 
@@ -164,7 +164,7 @@ ambiente virtual do backend para aplicar a atualização:
 python -m pip install -r requirements.txt
 ```
 
-Ao alterar a versão em `pyproject.toml`, substitua `0.1.6` nos comandos e na
+Ao alterar a versão em `pyproject.toml`, substitua `0.1.9` nos comandos e na
 entrada de `requirements.txt` pela versão gerada. O caminho relativo de cópia
 pressupõe que os dois repositórios estão lado a lado.
 
@@ -175,7 +175,7 @@ from hattrick_ai import CalibradorCampo, LeitorVideo
 ```
 
 O wheel inclui os pesos `player_yolo26s_1280_baseline` para detecção e
-`yolo26n-reid.onnx` para ReID, além da configuração padrão do BoT-SORT; não
+`yolo26s-reid.onnx` para ReID, além da configuração padrão do BoT-SORT; não
 inclui os scripts de `tools/` nem datasets.
 Para uso com CUDA, instale a versão adequada do PyTorch para o ambiente.
 
@@ -318,7 +318,7 @@ calculados a partir do número do quadro e do FPS informado pelo vídeo.
 
 O resultado `<nome>_field.mp4` mostra o vídeo e o campo lado a lado. Os números
 são IDs de rastreamento, que podem mudar após oclusões. Por padrão é usado o
-BoT-SORT com o modelo pré-treinado `yolo26n-reid.onnx` incluído no pacote e compensação de movimento de câmera desativada, apropriada para testes com câmera fixa. Avalie a qualidade em vídeos reais; isso não garante IDs persistentes após ausências longas. Use `--tracker bytetrack.yaml` ou `--tracker fasttrack.yaml` para comparação. A dependência `onnxruntime` instalada por padrão executa o ReID na CPU; para GPU é necessário um ONNX Runtime com CUDA compatível com o ambiente. Confirme o provedor ativo nos logs.
+BoT-SORT com o modelo pré-treinado `yolo26s-reid.onnx` incluído no pacote e compensação de movimento de câmera desativada, apropriada para testes com câmera fixa. Avalie a qualidade em vídeos reais; isso não garante IDs persistentes após ausências longas. Use `--tracker bytetrack.yaml` ou `--tracker fasttrack.yaml` para comparação. A dependência `onnxruntime` instalada por padrão executa o ReID na CPU; para GPU é necessário um ONNX Runtime com CUDA compatível com o ambiente. Confirme o provedor ativo nos logs.
 Também é possível informar um YAML próprio para esses tipos de rastreador. Para
 BoT-SORT, copie `src/data/botsort_reid.yaml`, ajuste os limiares e passe o
 caminho por `--tracker`. Use `with_reid: false` para desativar aparência; com
@@ -431,6 +431,8 @@ Abra um notebook diretamente da branch `main` do GitHub:
 | Treinamento | [Abrir no Colab](https://colab.research.google.com/github/gvalcantara/ProjetoPDS-AI/blob/main/notebooks/01_train.ipynb) |
 | Teste em vídeo | [Abrir no Colab](https://colab.research.google.com/github/gvalcantara/ProjetoPDS-AI/blob/main/notebooks/02_test.ipynb) |
 | Baseline GSR do SoccerTrack | `notebooks/03_soccertrack_gsr_baseline.ipynb` |
+| Baseline BAS do SoccerTrack | [Abrir no Colab (branch BAS)](https://colab.research.google.com/github/gvalcantara/ProjetoPDS-AI/blob/codex/14-bas-classification/notebooks/04_soccertrack_bas_baseline.ipynb) |
+| Avaliação T-DEED no SoccerTrack | `notebooks/05_tdeed_soccertrack_evaluation.ipynb` |
 
 Os links abrem a versão publicada no GitHub, não alterações locais. Para usar
 outra branch, substitua `main` pelo nome dela na URL. No Colab, selecione uma
@@ -560,3 +562,25 @@ O notebook `notebooks/01_train.ipynb` também executa esse preparador antes de t
 Escolha `--yolo`, `--reid` ou ambos. A saída contém, conforme a seleção, `yolo/dataset.yaml` e/ou `reid/metadata.csv`. Use `--one-based 118578` apenas com a anotação original dessa partida; a cópia local documentada já foi normalizada para base zero. Se a execução for interrompida, escolha outro diretório vazio para recomeçar. Esse comando prepara dados: a YOLO é treinada com `imgsz=1280` e a rede ReID deve ser treinada separadamente com uma implementação compatível com os recortes.
 
 No Colab, o notebook de treinamento prepara YOLO em `/content/dataset_yolo_reid` (temporário), usa os grupos MOT padrão e salva pesos e métricas no Drive. Após treinar, processa o clipe de teste `132877` com a calibração em `configs/cameras/132877.yaml`, salvando o vídeo na pasta da execução. Os dados temporários são perdidos quando a sessão termina. A calibração é específica desse vídeo.
+
+### Inferência de ações com o BAS
+
+O detector usa por padrão o checkpoint BAS incluído no pacote e processa um vídeo
+completo, retornando eventos com instante em segundos a partir do início do vídeo,
+rótulo e confiança. Instale `pip install '.[bas]'` e use versões compatíveis de
+PyTorch e torchvision; na primeira execução o torchvision baixa os pesos do MViT
+pré-treinado. Para usar outro checkpoint compatível, informe seu caminho ao detector.
+
+```python
+from hattrick_ai import DetectorAcoesBola
+
+detector = DetectorAcoesBola(dispositivo="cuda")
+for acao in detector.processar("caminho/video.mp4"):
+    print(acao.instante, acao.rotulo, acao.confianca)
+```
+
+`ModeloTemporalBAS`, `ExtratorFeaturesBAS` e `DecodificadorAcoesBAS` também podem
+ser usados separadamente. O processamento é offline e inclui extração de features,
+que pode demorar; o instante é relativo ao arquivo fornecido. O baseline não associa
+os eventos a jogadores ou equipes. As previsões dependem da qualidade do checkpoint
+e não substituem avaliação em partidas não usadas no treinamento.

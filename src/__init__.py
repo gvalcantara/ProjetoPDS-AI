@@ -9,7 +9,9 @@ from .trajectory import ConstrutorTrajetorias
 from .models import Deteccao, Rastreamento, Posicao, Trajetoria
 from .pipeline import ExtratorTrajetorias
 from .teams import ClassificadorTimes
+from .ball_actions import AcaoBola, DetectorAcoesBola, ModeloTemporalBAS, ExtratorFeaturesBAS, DecodificadorAcoesBAS
 
 __all__ = ["LeitorVideo", "MetadadosVideo", "CalibracaoCampo", "CalibradorCampo",
            "DetectorJogadores", "RastreadorJogadores", "ProjetorCampo", "ConstrutorTrajetorias",
-           "Deteccao", "Rastreamento", "Posicao", "Trajetoria", "ExtratorTrajetorias", "ClassificadorTimes"]
+           "Deteccao", "Rastreamento", "Posicao", "Trajetoria", "ExtratorTrajetorias", "ClassificadorTimes",
+           "AcaoBola", "DetectorAcoesBola", "ModeloTemporalBAS", "ExtratorFeaturesBAS", "DecodificadorAcoesBAS"]

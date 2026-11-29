@@ -21,9 +21,12 @@ dependencies = [
     "onnxruntime>=1.17,<2.0",
 ]
 
+[project.optional-dependencies]
+bas = ["torchvision>=0.20,<1.0"]
+
 [tool.setuptools]
 packages = ["hattrick_ai"]
 package-dir = {hattrick_ai = "src"}
 
 [tool.setuptools.package-data]
-hattrick_ai = ["data/*.pt", "data/*.onnx", "data/*.yaml"]
+hattrick_ai = ["data/*.pt", "data/yolo26s-reid.onnx", "data/*.yaml"]
