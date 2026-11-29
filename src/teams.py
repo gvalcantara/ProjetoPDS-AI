@@ -28,10 +28,10 @@ class ClassificadorTimes:
         if x2 <= x1 or y2 <= y1:
             return None
         altura, largura = quadro.shape[:2]
-        esquerda = max(0, int(x1 + .2 * (x2 - x1)))
-        direita = min(largura, int(x1 + .8 * (x2 - x1)))
-        topo = max(0, int(y1 + .15 * (y2 - y1)))
-        base = min(altura, int(y1 + .5 * (y2 - y1)))
+        esquerda = max(0, int(x1 + .35 * (x2 - x1)))
+        direita = min(largura, int(x1 + .65 * (x2 - x1)))
+        topo = max(0, int(y1 + .2375 * (y2 - y1)))
+        base = min(altura, int(y1 + .4125 * (y2 - y1)))
         if direita - esquerda < 4 or base - topo < 4:
             return None
         regiao = quadro[topo:base, esquerda:direita]

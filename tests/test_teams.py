@@ -1,4 +1,5 @@
 import numpy as np
+import cv2
 
 from src import ClassificadorTimes, Deteccao, Rastreamento
 
@@ -48,3 +49,10 @@ def test_representative_color_resists_outlier_without_changing_clusters():
     assert teams[3] == teams[4] != teams[0]
     red = classifier.centros_rgb()[teams[0]]
     assert red[0] > 240 and red[1] < 20 and red[2] < 20
+
+
+def test_shirt_crop_uses_central_half_of_previous_dimensions():
+    frame = np.zeros((200, 100, 3), dtype=np.uint8)
+    frame[47:82, 35:65] = (0, 0, 255)
+    expected = cv2.cvtColor(np.array([[[0, 0, 255]]], dtype=np.uint8), cv2.COLOR_BGR2LAB)[0, 0]
+    np.testing.assert_array_equal(ClassificadorTimes.extrair_cor(frame, (0, 0, 100, 200)), expected)
