@@ -8,7 +8,8 @@ from .projection import ProjetorCampo
 from .trajectory import ConstrutorTrajetorias
 from .models import Deteccao, Rastreamento, Posicao, Trajetoria
 from .pipeline import ExtratorTrajetorias
+from .teams import ClassificadorTimes
 
 __all__ = ["LeitorVideo", "MetadadosVideo", "CalibracaoCampo", "CalibradorCampo",
            "DetectorJogadores", "RastreadorJogadores", "ProjetorCampo", "ConstrutorTrajetorias",
-           "Deteccao", "Rastreamento", "Posicao", "Trajetoria", "ExtratorTrajetorias"]
+           "Deteccao", "Rastreamento", "Posicao", "Trajetoria", "ExtratorTrajetorias", "ClassificadorTimes"]

@@ -11,15 +11,16 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src import (CalibradorCampo, ConstrutorTrajetorias, DetectorJogadores,
+from src import (CalibradorCampo, ClassificadorTimes, ConstrutorTrajetorias, DetectorJogadores,
                  LeitorVideo, ProjetorCampo, RastreadorJogadores)
 from src.ground_truth import LeitorGSR
 from src.evaluation import AvaliadorRastreamento
 
 PLAYER_COLOR = (0, 255, 255)  # Yellow in OpenCV's BGR format.
+TEAM_COLORS = {0: (255, 100, 0), 1: (0, 80, 255), None: PLAYER_COLOR}
 
 
-def render_field(height, positions, track_ids):
+def render_field(height, positions, track_ids, teams=None):
     width = max(320, int(height * 1.2))
     panel = np.full((height, width, 3), (42, 105, 50), dtype=np.uint8)
     margin = max(20, min(height, width) // 12)
@@ -28,13 +29,16 @@ def render_field(height, positions, track_ids):
     mid_x = (left + right) // 2
     cv2.line(panel, (mid_x, top), (mid_x, bottom), (255, 255, 255), 2)
     cv2.circle(panel, (mid_x, (top + bottom) // 2), max(5, int((right - left) * .09)), (255, 255, 255), 2)
-    for track_id, (x, y) in zip(track_ids, positions):
+    if teams is None:
+        teams = [None] * len(track_ids)
+    for track_id, (x, y), team in zip(track_ids, positions, teams):
         if not (-1 <= x <= 1 and -1 <= y <= 1):
             continue
         px = int(left + (x + 1) * (right - left) / 2)
         py = int(top + (y + 1) * (bottom - top) / 2)
-        cv2.circle(panel, (px, py), 7, PLAYER_COLOR, -1)
-        cv2.putText(panel, str(track_id), (px + 8, py - 5), cv2.FONT_HERSHEY_SIMPLEX, .5, PLAYER_COLOR, 1, cv2.LINE_AA)
+        color = TEAM_COLORS[team]
+        cv2.circle(panel, (px, py), 7, color, -1)
+        cv2.putText(panel, str(track_id), (px + 8, py - 5), cv2.FONT_HERSHEY_SIMPLEX, .5, color, 1, cv2.LINE_AA)
     return panel
 
 
@@ -98,6 +102,7 @@ def main():
             detector = DetectorJogadores(args.weights, confianca=args.conf, tamanho_imagem=args.imgsz,
                                           classe_id=args.class_id)
             tracker = RastreadorJogadores(args.tracker, dispositivo=detector.dispositivo)
+            team_classifier = ClassificadorTimes()
             projector = ProjetorCampo(calibration)
             trajectories = ConstrutorTrajetorias() if args.trajectories else None
             args.output.mkdir(parents=True, exist_ok=True)
@@ -114,6 +119,7 @@ def main():
             for frame_number, instant, frame in video.ler_quadros():
                 detections = detector.detectar(frame, instant)
                 tracks = tracker.atualizar(detections, frame, instant)
+                teams = team_classifier.atualizar(frame, tracks)
                 if evaluator is not None:
                     evaluator.avaliar(gt.quadro(frame_number + args.gt_frame_offset), tracks)
                 positions = projector.projetar(tracks)
@@ -121,13 +127,14 @@ def main():
                     if trajectories is not None:
                         trajectories.adicionar(track.id, position)
                     x1, y1, x2, y2 = np.rint(track.deteccao.caixa).astype(int)
-                    cv2.rectangle(frame, (x1, y1), (x2, y2), PLAYER_COLOR, 2)
+                    color = TEAM_COLORS[teams[track.id]]
+                    cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
                     outside_count += int(position.fora_do_campo)
                     cv2.putText(frame, f"{track.id}{' outside' if position.fora_do_campo else ''}",
-                                (x1, max(20, y1 - 5)), cv2.FONT_HERSHEY_SIMPLEX, .65, PLAYER_COLOR, 2, cv2.LINE_AA)
-                    cv2.circle(frame, ((x1 + x2) // 2, y2), 4, PLAYER_COLOR, -1)
+                                (x1, max(20, y1 - 5)), cv2.FONT_HERSHEY_SIMPLEX, .65, color, 2, cv2.LINE_AA)
+                    cv2.circle(frame, ((x1 + x2) // 2, y2), 4, color, -1)
                 combined = np.hstack((frame, render_field(height, [(p.x, p.y) for p in positions],
-                                                           [track.id for track in tracks])))
+                                                           [track.id for track in tracks], [teams[track.id] for track in tracks])))
                 writer.write(combined)
                 frame_count += 1
                 if args.show:
@@ -138,8 +145,12 @@ def main():
                 raise RuntimeError("No video frames were read.")
             if args.trajectories:
                 args.trajectories.parent.mkdir(parents=True, exist_ok=True)
+                resultado = trajectories.finalizar()
+                for trajetoria in resultado:
+                    trajetoria.time = team_classifier.time(trajetoria.id_rastreamento)
                 payload = {"unidades": "coordenadas normalizadas [-1, 1]; tempo em segundos",
-                           "trajetorias": [asdict(t) for t in trajectories.finalizar()]}
+                           "cores_times_rgb": team_classifier.centros_rgb(),
+                           "trajetorias": [asdict(t) for t in resultado]}
                 args.trajectories.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
             if evaluator is not None:
                 report = {"gt": str(args.gt), "gt_frame_offset": args.gt_frame_offset,

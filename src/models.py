@@ -37,3 +37,4 @@ class Posicao:
 class Trajetoria:
     id_rastreamento: int
     posicoes: list[Posicao] = field(default_factory=list)
+    time: int | None = None

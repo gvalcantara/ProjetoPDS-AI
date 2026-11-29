@@ -159,6 +159,7 @@ def test_extrator_processes_video_and_resets_tracker(tmp_path, monkeypatch):
     extrator = pipeline.ExtratorTrajetorias(camera, configuracao_rastreador="bytetrack.yaml")
     for _ in range(2):
         trajectories = extrator.processar(path)
+        assert extrator.cores_times == {}
         assert len(trajectories) == 1
         assert [p.instante for p in trajectories[0].posicoes] == [0, .2, .4]
         for posicao in trajectories[0].posicoes:
@@ -191,6 +192,7 @@ def test_process_video_end_to_end_with_simulated_detector(tmp_path, monkeypatch)
                                      "--trajectories", str(trajectory_path), "--tracker", "bytetrack.yaml"])
     process_video.main()
     data = json.loads(trajectory_path.read_text())
+    assert data["cores_times_rgb"] == {}
     assert len(data["trajetorias"]) == 1
     assert [p["instante"] for p in data["trajetorias"][0]["posicoes"]] == [0, .2, .4]
     capture = cv2.VideoCapture(str(output_dir / "input_field.mp4"))

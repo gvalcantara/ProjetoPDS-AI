@@ -1,5 +1,32 @@
 # Sistema de Rastreamento de Posição de Jogadores de Futebol
 
+### Separação por times
+
+O processamento agrupa jogadores em dois times por vídeo usando K-means sobre
+a cor mediana da região da camisa em Lab. As cores são acumuladas por ID de
+rastreamento; são necessárias ao menos duas amostras por ID e dois grupos de
+cores suficientemente distintos. As trajetórias retornadas por
+`ExtratorTrajetorias.processar` e o JSON de `--trajectories` incluem `time`:
+`0`, `1` ou `null` (indefinido). Os números são arbitrários e não identificam
+clubes. No vídeo gerado por `tools/process_video.py`, azul e vermelho distinguem
+os grupos e amarelo indica classificação indefinida.
+
+Após `extrator.processar(...)`, `extrator.cores_times` contém cores representativas
+em RGB como `{0: (r, g, b), 1: (r, g, b)}`, com componentes
+inteiros de 0 a 255. As chaves correspondem ao campo `time` das trajetórias;
+o dicionário é vazio enquanto não houver dois grupos válidos. O JSON produzido
+por `--trajectories` contém a mesma informação em `cores_times_rgb` (com chaves
+de texto, como exigido pelo JSON). Os centros são estimativas das cores das
+camisas, e não necessariamente as cores oficiais dos clubes. Para evitar misturar
+cores de jogadores distintos, cada cor exibida é a média temporal da trajetória
+mais próxima da mediana das cores do respectivo grupo; o K-means continua usando
+seus centroides para classificar. Cada nova chamada
+a `processar` reinicia as cores, inclusive se o processamento falhar.
+
+O método depende da qualidade da detecção e do rastreamento e pode falhar com
+sombras, oclusões ou uniformes semelhantes. Goleiros e árbitros ainda não são
+tratados separadamente e podem ser associados ao grupo errado.
+
 Projeto desenvolvido no contexto da disciplina **Projeto Nível I em Computação e Processamento de Sinais I**, com o objetivo de desenvolver um sistema de visão computacional para detecção e rastreamento de jogadores de futebol a partir de vídeos de partidas.
 
 ## Sobre o projeto
