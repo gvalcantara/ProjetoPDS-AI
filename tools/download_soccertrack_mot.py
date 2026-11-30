@@ -18,7 +18,7 @@ def main():
         parser.error('Install the CLI with: pip install -U huggingface_hub')
     patterns = [p for m in args.match for p in (f'mot/{m}.txt', f'mot/clips/{m}.mp4')] if args.match else ['mot/*']
     cmd = ['hf', 'download', 'atomscott/soccertrack-v2', '--type', 'dataset', '--revision', args.revision,
-           '--local-dir', args.dest, '--include', *patterns]
+           '--local-dir', args.dest, *[part for pattern in patterns for part in ('--include', pattern)]]
     if args.dry_run:
         cmd.append('--dry-run')
     subprocess.run(cmd, check=True)

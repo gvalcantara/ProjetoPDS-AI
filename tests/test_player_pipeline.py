@@ -43,6 +43,7 @@ class FakeModel:
 def test_botsort_reid_uses_appearance_embeddings():
     tracker = RastreadorJogadores(dispositivo="cpu")
     assert tracker._rastreador.args.with_reid
+    assert Path(tracker._rastreador.args.model).name == "yolo26s-reid.onnx"
     frame = np.full((100, 100, 3), 127, dtype=np.uint8)
     detections = [Deteccao((10, 10, 30, 50), .9, 0, 0)]
     first = tracker.atualizar(detections, frame, 0)
@@ -159,6 +160,7 @@ def test_extrator_processes_video_and_resets_tracker(tmp_path, monkeypatch):
     extrator = pipeline.ExtratorTrajetorias(camera, configuracao_rastreador="bytetrack.yaml")
     for _ in range(2):
         trajectories = extrator.processar(path)
+        assert extrator.cores_times == {}
         assert len(trajectories) == 1
         assert [p.instante for p in trajectories[0].posicoes] == [0, .2, .4]
         for posicao in trajectories[0].posicoes:
@@ -191,6 +193,7 @@ def test_process_video_end_to_end_with_simulated_detector(tmp_path, monkeypatch)
                                      "--trajectories", str(trajectory_path), "--tracker", "bytetrack.yaml"])
     process_video.main()
     data = json.loads(trajectory_path.read_text())
+    assert data["cores_times_rgb"] == {}
     assert len(data["trajetorias"]) == 1
     assert [p["instante"] for p in data["trajetorias"][0]["posicoes"]] == [0, .2, .4]
     capture = cv2.VideoCapture(str(output_dir / "input_field.mp4"))

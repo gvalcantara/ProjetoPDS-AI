@@ -6,6 +6,7 @@ from .calibration import CalibradorCampo
 from .detection import DetectorJogadores
 from .projection import ProjetorCampo
 from .tracking import RastreadorJogadores
+from .teams import ClassificadorTimes
 from .trajectory import ConstrutorTrajetorias
 from .video import LeitorVideo
 
@@ -20,6 +21,7 @@ class ExtratorTrajetorias:
     def __init__(self, parametros_camera, confianca=0.1, tamanho_imagem=1280,
                  classe_id=None, dispositivo=None, configuracao_rastreador="botsort.yaml"):
         self.parametros_camera = parametros_camera
+        self.cores_times = {}
         self.configuracao_rastreador = configuracao_rastreador
         recurso = files(__package__).joinpath("data", "player_yolo26s_1280_baseline.pt")
         with as_file(recurso) as pesos:
@@ -33,6 +35,7 @@ class ExtratorTrajetorias:
         Positions use normalized field coordinates, with field boundaries at
         -1 and 1. Positions outside those bounds are retained.
         """
+        self.cores_times = {}
         with LeitorVideo(caminho_video) as video:
             metadata = video.metadados()
             if fps_processamento is not None and fps_processamento <= 0:
@@ -43,6 +46,7 @@ class ExtratorTrajetorias:
             projetor = ProjetorCampo(calibracao)
             rastreador = RastreadorJogadores(self.configuracao_rastreador, dispositivo=self.detector.dispositivo)
             trajetorias = ConstrutorTrajetorias()
+            times = ClassificadorTimes()
             frames = 0
             proximo_instante = 0.0
             for _, instante, quadro in video.ler_quadros():
@@ -51,6 +55,7 @@ class ExtratorTrajetorias:
                 proximo_instante = (int(instante * fps_alvo + 1e-9) + 1) / fps_alvo
                 deteccoes = self.detector.detectar(quadro, instante)
                 rastreamentos = rastreador.atualizar(deteccoes, quadro, instante)
+                times.atualizar(quadro, rastreamentos)
                 posicoes = projetor.projetar(rastreamentos)
                 if ao_processar_quadro is not None:
                     ao_processar_quadro(instante, rastreamentos, posicoes)
@@ -59,4 +64,8 @@ class ExtratorTrajetorias:
                 frames += 1
             if not frames:
                 raise RuntimeError("No video frames were read.")
-            return trajetorias.finalizar()
+            resultado = trajetorias.finalizar()
+            for trajetoria in resultado:
+                trajetoria.time = times.time(trajetoria.id_rastreamento)
+            self.cores_times = times.centros_rgb()
+            return resultado
